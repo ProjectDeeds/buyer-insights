@@ -1,0 +1,30 @@
+#buyer-insights .buyer-insights-filters,
+#buyer-insights .buyer-insights-footer {
+	display: flex;
+	align-items: end;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 12px;
+	margin: 16px 0;
+}
+#buyer-insights .buyer-insights-filters {
+	justify-content: flex-start;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	padding: 16px;
+}
+#buyer-insights label { font-weight: 600; }
+#buyer-insights input { display: block; margin: 5px 0 0; font-weight: normal; }
+#buyer-insights input[type="number"] { width: 130px; }
+#buyer-insights .buyer-insights-scroll { overflow-x: auto; }
+#buyer-insights .buyer-insights-scroll > table { min-width: 1120px; }
+#buyer-insights th { font-weight: 600; }
+#buyer-insights td { white-space: pre-line; overflow-wrap: anywhere; }
+#buyer-insights .buyer-insights-buyer td { white-space: normal; }
+#buyer-insights .buyer-insights-buyer span { white-space: pre-line; display: block; }
+#buyer-insights .buyer-insights-buyer:nth-child(4n+1) { background: #fff; }
+#buyer-insights .buyer-insights-scroll button { margin: 8px 6px 0 0; }
+#buyer-insights [hidden] { display: none; }
+#buyer-insights [colspan] { background: #f0f6fc; padding: 16px; }
+#buyer-insights caption { text-align: left; font-weight: 600; padding-bottom: 8px; }
+#buyer-insights nav .button { margin: 0 8px; }
