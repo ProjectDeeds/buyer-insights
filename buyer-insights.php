@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Buyer Insights
  * Description: Completed order analytics for registered WooCommerce buyers.
- * Version: 1.0.0
+ * Version: 1.0.2
  * Author: Ben Dishler, CBT Hospitality Supplies
  * Author URI: https://bendishler.com
  * License: GPLv2 or later
@@ -48,8 +48,8 @@ function buyer_insights_menu() {
 }
 
 function buyer_insights_assets() {
-	wp_enqueue_style( 'buyer-insights', plugins_url( 'admin.css', __FILE__ ), array(), '1.0.0.1' );
-	wp_enqueue_script( 'buyer-insights', plugins_url( 'admin.js', __FILE__ ), array(), '1.0.0.1', true );
+	wp_enqueue_style( 'buyer-insights', plugins_url( 'admin.css', __FILE__ ), array(), '1.0.2' );
+	wp_enqueue_script( 'buyer-insights', plugins_url( 'admin.js', __FILE__ ), array(), '1.0.2', true );
 }
 
 function buyer_insights_guard() {
@@ -113,7 +113,7 @@ function buyer_insights_scope( $f, $buyers = array() ) {
 			JOIN {$wpdb->users} u ON u.ID=$buyer
 			WHERE o.post_type='shop_order' AND o.post_status='wc-completed'";
 	}
-	$sql = "SELECT $id AS oid, u.ID AS uid, u.display_name AS buyer_name, u.user_email AS email,
+	$sql = "SELECT $id AS oid, u.ID AS uid,
 		$date AS placed, $total AS amount FROM $from AND u.ID>0";
 	if ( $buyers ) {
 		$sql .= ' AND u.ID IN (' . implode( ',', array_fill( 0, count( $buyers ), '%d' ) ) . ')';
@@ -160,14 +160,18 @@ function buyer_insights_query( $sql, $args ) {
 }
 
 function buyer_insights_buyers( $f, $sort, $direction, $page ) {
+	global $wpdb;
 	list( $scope, $args ) = buyer_insights_scope( $f );
 	$args[]               = ( $page - 1 ) * 25;
 	$column               = in_array( $sort, array( 'buyer_name', 'ltv', 'orders_count', 'aov', 'latest' ), true ) ? $sort : 'ltv';
 	$order                = 'asc' === $direction ? 'ASC' : 'DESC';
 	return buyer_insights_query(
-		"SELECT uid,buyer_name,email,MAX(placed) AS latest,SUM(amount) AS ltv,
+		"SELECT uid,COALESCE((SELECT m.meta_value FROM {$wpdb->usermeta} m
+			WHERE m.user_id=r.uid AND m.meta_key='billing_company'
+			ORDER BY m.umeta_id ASC LIMIT 1),'') AS buyer_name,
+			MAX(placed) AS latest,SUM(amount) AS ltv,
 			COUNT(*) AS orders_count,AVG(amount) AS aov FROM ($scope) r
-			GROUP BY uid,buyer_name,email ORDER BY $column $order,uid ASC LIMIT 26 OFFSET %d",
+			GROUP BY uid ORDER BY $column $order,uid ASC LIMIT 26 OFFSET %d",
 		$args
 	);
 }
@@ -208,6 +212,7 @@ function buyer_insights_items( $f, $ids, $detail = false ) {
 		if ( ! isset( $data[ $id ][ $key ] ) ) {
 			$data[ $id ][ $key ] = array(
 				'sku'    => $sku,
+				'product_id' => (int) $row['product_id'],
 				'title'  => $row['title'],
 				'units'  => 0,
 				'months' => array(),
@@ -222,7 +227,23 @@ function buyer_insights_items( $f, $ids, $detail = false ) {
 	return $data;
 }
 
-function buyer_insights_summary( $items ) {
+/** Resolve only displayed SKUs, once per product per request. */
+function buyer_insights_product_url( $item ) {
+	static $urls = array();
+	$id = $item['product_id'];
+	if ( $id < 1 || '' === $item['sku'] ) {
+		return '';
+	}
+	if ( ! isset( $urls[ $id ] ) ) {
+		$post = get_post( $id );
+		$urls[ $id ] = $post && 'product' === $post->post_type && 'publish' === $post->post_status
+			? esc_url_raw( get_permalink( $post ), array( 'http', 'https' ) ) : '';
+	}
+	return $urls[ $id ];
+}
+
+function buyer_insights_summary( $items, &$linked_cells ) {
+	$linked_cells = array();
 	uasort(
 		$items,
 		static function ( $a, $b ) {
@@ -238,24 +259,31 @@ function buyer_insights_summary( $items ) {
 			$products[] = $item['title'] . ' × ' . $item['units'];
 		}
 		if ( '' !== $item['sku'] && count( $top ) < 3 ) {
-			$top[] = $item['sku'] . ' × ' . $item['units'];
+			$url   = buyer_insights_product_url( $item );
+			$label = esc_html( $item['sku'] );
+			if ( $url ) {
+				$label = sprintf( '<a href="%s" target="_blank" rel="noopener noreferrer">%s<span class="screen-reader-text"> (opens in a new tab)</span></a>', esc_url( $url ), $label );
+			}
 			arsort( $item['months'] );
 			$month   = (int) array_key_first( $item['months'] );
-			$peaks[] = $item['sku'] . ' — ' . date_i18n( 'M', gmmktime( 12, 0, 0, $month, 1, 2020 ), true );
+			$units   = ' × ' . $item['units'];
+			$period  = ' — ' . date_i18n( 'M', gmmktime( 12, 0, 0, $month, 1, 2020 ), true );
+			$top[]   = $item['sku'] . $units;
+			$peaks[] = $item['sku'] . $period;
+			$linked_cells[6][] = $label . esc_html( $units );
+			$linked_cells[7][] = $label . esc_html( $period );
 		}
-	}
-	if ( count( $items ) > 3 ) {
-		$products[] = sprintf( 'and %d more', count( $items ) - 3 );
 	}
 	return array( implode( "\n", $products ), implode( "\n", $top ), implode( "\n", $peaks ) );
 }
 
 function buyer_insights_date( $gmt ) {
-	return get_date_from_gmt( $gmt, 'Y-m-d H:i' );
+	return get_date_from_gmt( $gmt, 'm/d/y' );
 }
 
 function buyer_insights_money( $amount ) {
-	return get_woocommerce_currency() . ' ' . number_format( (float) $amount, wc_get_price_decimals(), '.', '' );
+	$symbol = html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	return $symbol . number_format( (float) $amount, wc_get_price_decimals(), '.', '' );
 }
 
 function buyer_insights_page() {
@@ -267,14 +295,14 @@ function buyer_insights_page() {
 	}
 	$f       = buyer_insights_filters( $view );
 	$headers = array(
-		'buyer_name'   => 'Customer name / email',
-		'latest'       => 'Last order date',
-		'ltv'          => 'Lifetime value (LTV)',
-		'orders_count' => 'Order count',
-		'aov'          => 'Average order value (AOV)',
-		'products'     => 'Purchased products',
+		'buyer_name'   => 'Customer Name',
+		'latest'       => 'Last Ordered',
+		'ltv'          => 'Lifetime Value (LTV)',
+		'orders_count' => 'Order Count',
+		'aov'          => 'Average Order Value (AOV)',
+		'products'     => 'Purchased Products',
 		'skus'         => 'Top 3 SKUs',
-		'peaks'        => 'Peak month (UTC)',
+		'peaks'        => 'Peak Month',
 	);
 	$sort    = buyer_insights_input( $view, 'sort', 'ltv' );
 	if ( ! isset( array_slice( $headers, 0, 5, true )[ $sort ] ) ) {
@@ -308,10 +336,10 @@ function buyer_insights_page() {
         <label>Company Name<input type="search" name="company" maxlength="100" placeholder="Name, company or email" value="<?php echo esc_attr( $f['company'] ); ?>"></label>
         <?php
 			foreach ( array(
-				'start' => 'Start date',
-				'end'   => 'End date',
-				'min'   => 'Min order value',
-				'max'   => 'Max order value',
+				'start' => 'Start Date',
+				'end'   => 'End Date',
+				'min'   => 'Min Order Value (' . get_woocommerce_currency_symbol() . ')',
+				'max'   => 'Max Order Value (' . get_woocommerce_currency_symbol() . ')',
 			) as $key => $label ) :
 				?>
         <label><?php echo esc_html( $label ); ?>
@@ -361,19 +389,19 @@ function buyer_insights_page() {
 				$id    = (int) $row['uid'];
 				$cells = array_merge(
 					array(
-						$row['buyer_name'] . "\n" . $row['email'],
+						$row['buyer_name'],
 						buyer_insights_date( $row['latest'] ),
 						buyer_insights_money( $row['ltv'] ),
 						$row['orders_count'],
 						buyer_insights_money( $row['aov'] ),
 					),
-					buyer_insights_summary( $items[ $id ] ?? array() )
+					buyer_insights_summary( $items[ $id ] ?? array(), $linked_cells )
 				);
 				$csv[] = $cells;
 				?>
                 <tr class="buyer-insights-buyer">
                     <?php foreach ( $cells as $index => $cell ) : ?>
-                    <td><span><?php echo esc_html( $cell ); ?></span>
+                    <td><span><?php echo isset( $linked_cells[ $index ] ) ? wp_kses_post( implode( "\n", $linked_cells[ $index ] ) ) : esc_html( $cell ); ?></span>
                         <?php if ( 0 === $index ) : ?>
                         <button type="button" class="button button-small buyer-insights-toggle" data-id="<?php echo esc_attr( $id ); ?>" aria-expanded="false" aria-controls="buyer-insights-orders-<?php echo esc_attr( $id ); ?>">Show orders</button>
                         <?php endif; ?>
@@ -457,16 +485,23 @@ function buyer_insights_orders() {
 	$result               = array();
 	foreach ( $rows as $row ) {
 		$oid   = (int) $row['oid'];
+		$order = wc_get_order( $oid );
+		$number = $order ? $order->get_order_number() : '';
 		$lines = array();
 		foreach ( $items[ $oid ] ?? array() as $item ) {
-			$lines[] = ( '' === $item['sku'] ? $item['title'] . ' (no SKU)' : $item['sku'] ) . ' × ' . $item['units'];
+			$lines[] = array(
+				'label' => '' === $item['sku'] ? $item['title'] . ' (no SKU)' : $item['sku'],
+				'url'   => buyer_insights_product_url( $item ),
+				'units' => $item['units'],
+			);
 		}
 		$result[] = array(
 			'id'    => $oid,
+			'number' => '' === $number ? (string) $oid : $number,
 			'url'   => esc_url_raw( admin_url( OrderUtil::custom_orders_table_usage_is_enabled() ? "admin.php?page=wc-orders&action=edit&id=$oid" : "post.php?post=$oid&action=edit" ) ),
 			'date'  => buyer_insights_date( $row['placed'] ),
 			'total' => buyer_insights_money( $row['amount'] ),
-			'items' => implode( "\n", $lines ),
+			'items' => $lines,
 		);
 	}
 	wp_send_json_success(

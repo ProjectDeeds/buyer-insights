@@ -6,7 +6,7 @@ Requires at least: 6.5
 Tested up to: 7.2.0
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.0
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,9 +18,10 @@ Buyer Insights adds a report under WooCommerce for users with the manage_woocomm
 
 * Search by display name, account email or billing company.
 * Filter by order date and individual order total.
-* Sort by buyer name, last order date, lifetime value, order count or average order value.
-* Compare product summaries, the three leading SKUs and their peak months.
-* Expand a buyer to view completed orders with edit links, totals and quantities.
+* Sort by billing company, last order date, lifetime value, order count or average order value.
+* Compare the top three products by units purchased, the three leading SKUs and their peak months.
+* Expand a buyer to view completed orders with dates, totals and quantities. Order numbers open the editor in a new tab.
+* Select a SKU to open its published storefront product page in a new tab.
 * Export the visible buyer rows, excluding order details.
 
 The plugin supports High-Performance Order Storage (HPOS) and legacy order storage. It is designed for simple products and single-currency stores.
@@ -50,9 +51,21 @@ The report ranks current SKUs by units purchased. Peak month combines units acro
 
 = What does the CSV contain? =
 
-The CSV includes the current page of up to 25 buyers in the displayed order. It contains personal data, including buyer names and email addresses. Store exports securely.
+The CSV includes the current page of up to 25 buyers in the displayed order. Customer Name shows only the company saved in the customer's billing address and stays blank if it is missing. Store exports securely.
 
 == Changelog ==
+
+= 1.0.2 =
+* Show only the top three purchased products in the report and CSV, with no count of additional products.
+* Open completed order numbers in a new tab and show order dates as MM/DD/YY in store time.
+* Link SKUs in Top 3 SKUs, Peak Month and SKU × Quantity to published product pages in new tabs. CSV values remain plain text.
+
+= 1.0.1 =
+* Show and sort by the saved billing company in Customer Name. Leave it blank when missing. Display names and emails remain searchable.
+* Show Last Order Date as MM/DD/YY and keep the time in expanded orders.
+* Display custom WooCommerce order numbers, including WebToffee sequential numbers, while keeping edit links tied to the original order.
+* Use the store currency symbol for monetary values and filter labels.
+* Update report headings and match the CSV to the displayed company, date and currency formats.
 
 = 1.0.0 =
 * Initial release with buyer metrics, filters, SKU insights, expandable orders and CSV export.

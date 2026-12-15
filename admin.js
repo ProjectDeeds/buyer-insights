@@ -11,6 +11,14 @@
 		return node;
 	}
 
+	function appendLink( parent, label, url ) {
+		const link = append( parent, 'a', label );
+		link.href = url;
+		link.target = '_blank';
+		link.rel = 'noopener noreferrer';
+		link.setAttribute( 'aria-label', label + ' (opens in a new tab)' );
+	}
+
 	root.querySelectorAll( '.buyer-insights-toggle' ).forEach( ( button ) => {
 		const row = document.getElementById( button.getAttribute( 'aria-controls' ) );
 		const panel = row.cells[ 0 ];
@@ -36,15 +44,24 @@
 				table.className = 'widefat striped';
 				append( table, 'caption', 'Completed orders · Page ' + number );
 				const heading = table.createTHead().insertRow();
-				for ( const label of [ 'Order ID', 'Order date', 'Order total', 'SKU × quantity' ] ) {
+				for ( const label of [ 'Order #', 'Order Date', 'Order Total', 'SKU × Quantity' ] ) {
 					append( heading, 'th', label ).scope = 'col';
 				}
 				const body = table.createTBody();
 				for ( const order of result.data.rows ) {
 					const line = body.insertRow();
-					append( line.insertCell(), 'a', '#' + order.id ).href = order.url;
-					for ( const value of [ order.date, order.total, order.items ] ) {
-						line.insertCell().textContent = value;
+					appendLink( line.insertCell(), order.number || String( order.id ), order.url );
+					line.insertCell().textContent = order.date;
+					line.insertCell().textContent = order.total;
+					const items = line.insertCell();
+					for ( const item of order.items ) {
+						const entry = append( items, 'div' );
+						if ( item.url ) {
+							appendLink( entry, item.label, item.url );
+						} else {
+							entry.textContent = item.label;
+						}
+						entry.append( ' × ' + item.units );
 					}
 				}
 				if ( ! result.data.rows.length ) append( panel, 'p', 'No matching orders.' );
