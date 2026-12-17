@@ -1,6 +1,6 @@
 # Buyer Insights
 
-Version 1.0.2
+Version 1.0.3
 
 Review registered WooCommerce buyers, filter completed orders, compare top SKUs and export the current page to CSV.
 
@@ -18,7 +18,19 @@ Activate the plugin and open **WooCommerce → Buyer Insights**. The menu, repor
 4. Use **Show orders** to load up to 25 orders at a time. Select an order number to open its WooCommerce editor. The report uses WooCommerce’s `get_order_number()` to show custom numbers from plugins such as WebToffee Sequential Order Number for WooCommerce. Edit links still use the internal order ID.
 5. Select **Export Current View to CSV** to download the displayed buyer page. Apply any pending filter edits first.
 
-## Reading the numbers
+## Sales tab
+
+Open **WooCommerce → Buyer Insights → Sales**. Both tables start with the last 12 months through today. Choose two dates and select **Apply dates** to change both tables. The range includes both dates in store time and uses the creation date of each completed order linked to a registered buyer.
+
+**Products** ranks products by units sold after itemized returns, with 25 rows per page. Published product names open the storefront in a new tab. Orders count once per product even when it appears on several lines. Best Month uses units sold, with the earliest calendar month winning ties.
+
+**Best Months for Sales** includes all 12 calendar months, sorted by completed order count. Select **Top 5 days** under a month to see up to five days ranked by net sales. The reports combine matching months and days across years. Months without orders show zero totals.
+
+Net sales use discounted product line totals before tax, excluding fees and shipping. Itemized refunds reduce sales on the original order date. Refunds without line items cannot be assigned to products and are excluded from these adjustments.
+
+The products CSV covers every matching product across all pages. The months CSV contains the 12 monthly totals. Both exports use the applied dates, omit links and expandable rows, and refresh the data when downloaded.
+
+## Reading the buyer numbers
 
 | Metric | Calculation |
 | --- | --- |
@@ -37,6 +49,7 @@ Order numbers open the WooCommerce editor in a new tab. Completed orders show da
 ## Implementation and privacy
 
 - `buyer-insights.php` registers the admin page, selects HPOS or legacy storage, aggregates orders in SQL and handles authenticated AJAX and CSV requests.
+- `sales.php` aggregates product and calendar sales, renders the Sales tab and handles its two exports.
 - `admin.js` loads order details on demand and manages row expansion and paging.
 - `admin.css` styles the report and its scrollable table.
 - `readme.txt` contains the WordPress directory metadata and changelog.
@@ -44,6 +57,13 @@ Order numbers open the WooCommerce editor in a new tab. Completed orders show da
 The report reads current order data directly without creating reporting tables or storing copies of customer records. The browser holds a signed copy of the current 25-row page for export. CSV files contain personal data. Keep downloads private and remember that search terms may appear in browser history and server logs.
 
 ## Changelog
+
+### 1.0.3
+
+* Add a Sales tab with a shared date range that defaults to the last 12 months.
+* Rank products by units sold and show linked names, SKUs, net sales, order counts and best months.
+* Rank all 12 months by completed orders and expand each month to see its five highest net sales days.
+* Export products and monthly totals to separate plain-text CSV files.
 
 ### 1.0.2
 

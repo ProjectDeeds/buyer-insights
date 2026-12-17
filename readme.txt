@@ -6,7 +6,7 @@ Requires at least: 6.5
 Tested up to: 7.2.0
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,6 +23,10 @@ Buyer Insights adds a report under WooCommerce for users with the manage_woocomm
 * Expand a buyer to view completed orders with dates, totals and quantities. Order numbers open the editor in a new tab.
 * Select a SKU to open its published storefront product page in a new tab.
 * Export the visible buyer rows, excluding order details.
+
+The Sales tab ranks products by units sold and months by completed order count. Select Top 5 days under a month to see the days with the highest net sales. Both tables default to the last 12 months and share an inclusive date range in store time. Matching calendar months and days are combined across years.
+
+Net sales use discounted product totals less itemized refunds on the original order date. Shipping, fees, taxes and refunds without product lines are excluded.
 
 The plugin supports High-Performance Order Storage (HPOS) and legacy order storage. It is designed for simple products and single-currency stores.
 
@@ -49,11 +53,21 @@ Lifetime value sums matching order totals. Average order value divides that sum 
 
 The report ranks current SKUs by units purchased. Peak month combines units across years in UTC. Ties go to the earliest calendar month. Products without a SKU still appear in order details.
 
-= What does the CSV contain? =
+= What do the Sales exports contain? =
+
+The products CSV includes all matching products across all pages. The months CSV includes all 12 monthly totals. Both use the applied date range and omit links and day breakdowns.
+
+= What does the Buyers CSV contain? =
 
 The CSV includes the current page of up to 25 buyers in the displayed order. Customer Name shows only the company saved in the customer's billing address and stays blank if it is missing. Store exports securely.
 
 == Changelog ==
+
+= 1.0.3 =
+* Add a Sales tab with a shared date range that defaults to the last 12 months.
+* Rank products by units sold and show linked names, SKUs, net sales, order counts and best months.
+* Rank all 12 months by completed orders and expand each month to see its five highest net sales days.
+* Export products and monthly totals to separate plain-text CSV files.
 
 = 1.0.2 =
 * Show only the top three purchased products in the report and CSV, with no count of additional products.

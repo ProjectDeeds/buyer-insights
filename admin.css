@@ -28,3 +28,10 @@
 #buyer-insights [colspan] { background: #f0f6fc; padding: 16px; }
 #buyer-insights caption { text-align: left; font-weight: 600; padding-bottom: 8px; }
 #buyer-insights nav .button { margin: 0 8px; }
+#buyer-insights .buyer-insights-scroll > .buyer-insights-sales { min-width: 640px; }
+#buyer-insights .buyer-insights-sales td { white-space: normal; }
+#buyer-insights .buyer-insights-sales td:not(:first-child) { vertical-align: top; }
+#buyer-insights .buyer-insights-footer h2 { margin: 0; }
+#buyer-insights .buyer-insights-days { margin-top: 6px; }
+#buyer-insights .buyer-insights-days summary { display: list-item; list-style-position: inside; width: fit-content; }
+#buyer-insights .buyer-insights-days table { margin-top: 8px; max-width: 380px; }

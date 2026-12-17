@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Buyer Insights
  * Description: Completed order analytics for registered WooCommerce buyers.
- * Version: 1.0.2
+ * Version: 1.0.3
  * Author: Ben Dishler, CBT Hospitality Supplies
  * Author URI: https://bendishler.com
  * License: GPLv2 or later
@@ -33,6 +33,8 @@ if ( ! is_admin() ) {
 	return;
 }
 
+require_once __DIR__ . '/sales.php';
+
 add_action( 'admin_menu', 'buyer_insights_menu', 60 );
 add_action( 'wp_ajax_buyer_insights_orders', 'buyer_insights_orders' );
 add_action( 'admin_post_buyer_insights_csv', 'buyer_insights_csv' );
@@ -48,8 +50,8 @@ function buyer_insights_menu() {
 }
 
 function buyer_insights_assets() {
-	wp_enqueue_style( 'buyer-insights', plugins_url( 'admin.css', __FILE__ ), array(), '1.0.2' );
-	wp_enqueue_script( 'buyer-insights', plugins_url( 'admin.js', __FILE__ ), array(), '1.0.2', true );
+	wp_enqueue_style( 'buyer-insights', plugins_url( 'admin.css', __FILE__ ), array(), '1.0.3' );
+	wp_enqueue_script( 'buyer-insights', plugins_url( 'admin.js', __FILE__ ), array(), '1.0.3', true );
 }
 
 function buyer_insights_guard() {
@@ -231,7 +233,7 @@ function buyer_insights_items( $f, $ids, $detail = false ) {
 function buyer_insights_product_url( $item ) {
 	static $urls = array();
 	$id = $item['product_id'];
-	if ( $id < 1 || '' === $item['sku'] ) {
+	if ( $id < 1 || ( isset( $item['sku'] ) && '' === $item['sku'] ) ) {
 		return '';
 	}
 	if ( ! isset( $urls[ $id ] ) ) {
@@ -293,6 +295,10 @@ function buyer_insights_page() {
 		check_admin_referer( 'buyer_insights_view' );
 		$view = $_GET;
 	}
+	if ( 'sales' === buyer_insights_input( $view, 'tab' ) ) {
+		buyer_insights_sales_page( $view );
+		return;
+	}
 	$f       = buyer_insights_filters( $view );
 	$headers = array(
 		'buyer_name'   => 'Customer Name',
@@ -327,6 +333,7 @@ function buyer_insights_page() {
 	?>
 <div class="wrap" id="buyer-insights" data-filters="<?php echo esc_attr( wp_json_encode( $f ) ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'buyer_insights_orders' ) ); ?>">
     <h1>Buyer Insights</h1>
+    <?php buyer_insights_tabs( 'buyers' ); ?>
     <p>Registered buyers with completed orders. Dates use store time. All metrics, including LTV, reflect matching orders only.</p>
     <form method="get" class="buyer-insights-filters" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
         <input type="hidden" name="page" value="buyer-insights">
@@ -451,9 +458,13 @@ function buyer_insights_csv() {
 	if ( ! is_array( $rows ) || count( $rows ) > 26 ) {
 		wp_die( 'Invalid export.', '', 400 );
 	}
+	buyer_insights_send_csv( $rows, 'buyer-insights' );
+}
+
+function buyer_insights_send_csv( $rows, $filename ) {
 	nocache_headers();
 	header( 'Content-Type: text/csv; charset=utf-8' );
-	header( 'Content-Disposition: attachment; filename="buyer-insights.csv"' );
+	header( 'Content-Disposition: attachment; filename="' . sanitize_file_name( $filename ) . '.csv"' );
 	$output = fopen( 'php://output', 'w' );
 	echo "\xEF\xBB\xBF";
 	foreach ( $rows as $row ) {
